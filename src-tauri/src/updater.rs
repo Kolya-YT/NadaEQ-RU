@@ -10,8 +10,8 @@ use windows::Win32::Networking::WinHttp::{
 use windows::core::PCWSTR;
 
 const GITHUB_API_HOST: &str = "api.github.com";
-const GITHUB_RELEASES_API_PATH: &str = "/repos/yutthaphon/NadaEQ/releases/latest";
-pub const DEFAULT_RELEASES_URL: &str = "https://github.com/yutthaphon/NadaEQ/releases";
+const GITHUB_RELEASES_API_PATH: &str = "/repos/Kolya-YT/NadaEQ-RU/releases/latest";
+pub const DEFAULT_RELEASES_URL: &str = "https://github.com/Kolya-YT/NadaEQ-RU/releases";
 const MAX_RESPONSE_BYTES: usize = 512 * 1024;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -362,12 +362,12 @@ mod tests {
         let payload = br#"{
             "tag_name": "v1.4.0",
             "name": "NadaEQ v1.4.0",
-            "html_url": "https://github.com/yutthaphon/NadaEQ/releases/tag/v1.4.0",
+            "html_url": "https://github.com/Kolya-YT/NadaEQ-RU/releases/tag/v1.4.0",
             "body": "Release notes",
             "published_at": "2026-12-20T00:00:00Z",
             "assets": [
-                {"name": "NadaEQ_1.4.0_x64-setup.exe.sha256", "browser_download_url": "https://github.com/yutthaphon/NadaEQ/releases/download/v1.4.0/NadaEQ_1.4.0_x64-setup.exe.sha256", "size": 92},
-                {"name": "NadaEQ_1.4.0_x64-setup.exe", "browser_download_url": "https://github.com/yutthaphon/NadaEQ/releases/download/v1.4.0/NadaEQ_1.4.0_x64-setup.exe", "size": 3400000}
+                {"name": "NadaEQ_1.4.0_x64-setup.exe.sha256", "browser_download_url": "https://github.com/Kolya-YT/NadaEQ-RU/releases/download/v1.4.0/NadaEQ_1.4.0_x64-setup.exe.sha256", "size": 92},
+                {"name": "NadaEQ_1.4.0_x64-setup.exe", "browser_download_url": "https://github.com/Kolya-YT/NadaEQ-RU/releases/download/v1.4.0/NadaEQ_1.4.0_x64-setup.exe", "size": 3400000}
             ]
         }"#;
         let res = parse_release_payload("1.3.2", payload).expect("parses payload");
