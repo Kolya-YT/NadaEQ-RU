@@ -23,7 +23,6 @@ const mutedButton: React.CSSProperties = { ...button, background: '#542f35', bor
 export const TrayMixerWindow: React.FC = () => {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -46,14 +45,11 @@ export const TrayMixerWindow: React.FC = () => {
   }, [refresh]);
 
   const saveRule = async (rule: AppRule) => {
-    setBusy(true);
     try {
       await invoke('update_app_rule', { rule });
       setError(null);
     } catch (e) {
       setError(String(e));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -102,7 +98,7 @@ export const TrayMixerWindow: React.FC = () => {
                     <div style={{ color: '#91a4b7', fontSize: 10 }}>{app.is_playing ? 'Сейчас воспроизводит' : 'Активная сессия'} · {app.exe_name}</div>
                   </div>
                   <button style={rule.muted ? mutedButton : button} title={rule.muted ? 'Включить звук' : 'Отключить звук'}
-                    disabled={busy} onClick={() => void saveRule({ ...rule, muted: !rule.muted })}>
+                    onClick={() => void saveRule({ ...rule, muted: !rule.muted })}>
                     {rule.muted ? <VolumeX size={15}/> : <Volume2 size={15}/>}
                   </button>
                 </div>
