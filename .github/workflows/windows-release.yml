@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to publish (for example v1.3.3)"
+        description: "Release tag to publish (for example v1.3.5)"
         required: true
-        default: "v1.3.3"
+        default: "v1.3.5"
         type: string
 concurrency:
   group: nadaeq-ru-windows-${{ github.event.pull_request.number || github.ref }}
