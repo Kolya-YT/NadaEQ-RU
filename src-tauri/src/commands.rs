@@ -34,16 +34,16 @@ pub struct AppAboutInfo {
 #[tauri::command]
 pub fn get_app_about_info() -> AppAboutInfo {
     AppAboutInfo {
-        product_name: "NadaEQ Studio",
+        product_name: "NadaEQ RU",
         version: env!("CARGO_PKG_VERSION"),
-        author: "Yutthaphon Inchaiya",
-        copyright: "Copyright (c) 2026 Yutthaphon Inchaiya",
+        author: "KolyaYT (на основе NadaEQ от Yutthaphon Inchaiya)",
+        copyright: "Original NadaEQ copyright (c) 2026 Yutthaphon Inchaiya; NadaEQ RU fork (c) 2026 KolyaYT",
         license: "MIT License",
         license_text: include_str!("../../LICENSE"),
-        repository_url: "https://github.com/yutthaphon/NadaEQ",
-        website_url: "https://yutthaphon.github.io/NadaEQ/",
-        releases_url: "https://github.com/yutthaphon/NadaEQ/releases",
-        author_url: "https://github.com/yutthaphon",
+        repository_url: "https://github.com/Kolya-YT/NadaEQ-RU",
+        website_url: "https://github.com/Kolya-YT/NadaEQ-RU",
+        releases_url: "https://github.com/Kolya-YT/NadaEQ-RU/releases",
+        author_url: "https://github.com/Kolya-YT",
         rust_edition: "Rust 2024",
         tauri_version: tauri::VERSION,
         arch: std::env::consts::ARCH,
@@ -60,14 +60,14 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     let allowed = !has_forbidden_chars
         && (matches!(
             trimmed,
-            "https://github.com/yutthaphon"
-                | "https://github.com/yutthaphon/NadaEQ"
-                | "https://github.com/yutthaphon/NadaEQ/releases"
-                | "https://github.com/yutthaphon/NadaEQ/releases/latest"
-                | "https://github.com/yutthaphon/NadaEQ/issues"
-                | "https://yutthaphon.github.io/NadaEQ/"
-        ) || trimmed.starts_with("https://github.com/yutthaphon/NadaEQ/releases/tag/")
-            || trimmed.starts_with("https://github.com/yutthaphon/NadaEQ/releases/download/"));
+            "https://github.com/Kolya-YT"
+                | "https://github.com/Kolya-YT/NadaEQ-RU"
+                | "https://github.com/Kolya-YT/NadaEQ-RU/releases"
+                | "https://github.com/Kolya-YT/NadaEQ-RU/releases/latest"
+                | "https://github.com/Kolya-YT/NadaEQ-RU/issues"
+                | "https://github.com/Kolya-YT/NadaEQ-RU"
+        ) || trimmed.starts_with("https://github.com/Kolya-YT/NadaEQ-RU/releases/tag/")
+            || trimmed.starts_with("https://github.com/Kolya-YT/NadaEQ-RU/releases/download/"));
     if !allowed {
         return Err("URL is not in the NadaEQ allowlist".to_string());
     }
