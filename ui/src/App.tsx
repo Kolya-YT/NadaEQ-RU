@@ -1263,5 +1263,14 @@ const MainApp: React.FC = () => {
 
 export const App: React.FC = () => {
   const isTrayMixer = new URLSearchParams(window.location.search).get('window') === 'tray-mixer';
-  return isTrayMixer ? <TrayMixerWindow /> : <MainApp />;
+  // This marker means React mounted successfully; the main studio may still be
+  // hydrating native IPC state, and the compact mixer has a different layout.
+  return (
+    <div
+      data-nada-app-mounted={isTrayMixer ? 'tray-mixer' : 'main'}
+      style={{ display: 'contents' }}
+    >
+      {isTrayMixer ? <TrayMixerWindow /> : <MainApp />}
+    </div>
+  );
 };
