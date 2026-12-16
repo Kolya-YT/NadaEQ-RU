@@ -41,7 +41,7 @@ export const AppMixerPanel: React.FC<Props> = ({
   const virtualCandidate = snapshot.devices.find((d) => d.is_virtual_candidate);
   const sinkToActivate = config.virtual_sink_id ?? virtualCandidate?.device_id ?? null;
 
-  // Imperative 60–165 FPS GPU-composited per-app peak meters (zero React re-renders!)
+  // Imperative 30 FPS per-app peak meters (zero React re-renders). Audio DSP remains real-time.
   const meterElsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const displayPeaksRef = useRef<Map<number, number>>(new Map());
   const lastVisualRef = useRef<Map<number, number>>(new Map());
@@ -98,12 +98,12 @@ export const AppMixerPanel: React.FC<Props> = ({
         }
       }
 
-      rafId = requestAnimationFrame(animateMeters);
+      rafId = window.setTimeout(animateMeters, 33);
     };
-    rafId = requestAnimationFrame(animateMeters);
+    rafId = window.setTimeout(animateMeters, 0);
     return () => {
       alive = false;
-      cancelAnimationFrame(rafId);
+      window.clearTimeout(rafId);
     };
   }, [frameRef]);
 
