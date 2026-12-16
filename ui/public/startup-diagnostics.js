@@ -40,17 +40,11 @@
     report('UNHANDLED PROMISE', reason && (reason.stack || reason.message) || reason);
   });
   window.addEventListener('DOMContentLoaded', () => {
-    const root = document.getElementById(rootId);
-    if (root && !root.firstElementChild) {
-      const fallback = document.createElement('div');
-      fallback.className = 'nada-startup-fallback';
-      fallback.innerHTML = '<div class="nada-diagnostic-card"><div class="nada-diagnostic-title">NadaEQ RU</div><p class="nada-diagnostic-copy">Загрузка интерфейса… Если этот экран не исчезает, приложение не смогло запустить JavaScript.</p><div class="nada-diagnostic-spinner"></div></div>';
-      root.appendChild(fallback);
-      window.setTimeout(() => {
-        if (root && !root.querySelector('.app-shell') && messages.length === 0) {
-          report('STARTUP TIMEOUT', 'React interface did not mount within 15 seconds. Check WebView2 and frontend asset loading.');
-        }
-      }, 15000);
-    }
+    window.setTimeout(() => {
+      const root = document.getElementById(rootId);
+      if (root && !root.querySelector('.app-shell') && !root.querySelector('#' + panelId)) {
+        report('STARTUP TIMEOUT', 'React interface did not mount within 15 seconds. The frontend bundle may have failed to load, or WebView2 may be unable to execute it.');
+      }
+    }, 15000);
   }, { once: true });
 })();
