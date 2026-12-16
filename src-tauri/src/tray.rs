@@ -1,6 +1,6 @@
 use crate::AppState;
 use nada_core::{AbSlot, store};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
@@ -110,10 +110,18 @@ pub fn ensure_mixer_window(app: &AppHandle) {
         .build()
     {
         let mixer = win.clone();
-        win.on_window_event(move |event| {
-            if let WindowEvent::Focused(false) = event {
+        // Ignore the initial unfocused event emitted while the popup is created.
+        // Otherwise the window flashes briefly and immediately hides itself.
+        let was_focused = std::sync::Arc::new(AtomicBool::new(false));
+        let focus_state = std::sync::Arc::clone(&was_focused);
+        win.on_window_event(move |event| match event {
+            WindowEvent::Focused(true) => {
+                focus_state.store(true, Ordering::Release);
+            }
+            WindowEvent::Focused(false) if focus_state.swap(false, Ordering::AcqRel) => {
                 let _ = mixer.hide();
             }
+            _ => {}
         });
     }
 }

@@ -2,9 +2,10 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capability for NadaEQ Studio window with explicit app-command ACL",
-  "windows": ["main"],
+  "windows": ["main", "tray-mixer"],
   "permissions": [
     "core:default",
+    "core:event:default",
     "allow-get-initial-tab",
     "allow-get-app-about-info",
     "allow-open-external-url",

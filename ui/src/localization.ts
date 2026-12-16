@@ -48,6 +48,52 @@ const RU:Record<string,string>={
 
 const TRANSLATIONS = Object.entries(RU).sort((a, b) => b[0].length - a[0].length);
 
+// The upstream UI still contains Thai literals in several panels and tooltips.
+// Normalize those strings here so every dynamically-created node follows the
+// selected language too (including the update banner and per-app mixer).
+const THAI_TRANSLATIONS: Array<[string, string, string]> = [
+  ['พบเวอร์ชันใหม่ NadaEQ v', 'Доступна новая версия NadaEQ v', 'New NadaEQ version v'],
+  ['พร้อมใช้งาน', 'уже доступна', 'is now available'],
+  ['เวอร์ชันปัจจุบัน v', 'Текущая версия v', 'Current version v'],
+  ['ดูรายละเอียด & อัปเดต (View)', 'Подробнее и обновить', 'View details & update'],
+  ['ข้ามเวอร์ชันนี้ (Skip)', 'Пропустить эту версию', 'Skip this version'],
+  ['ตรวจสอบอัปเดตไม่สำเร็จ:', 'Не удалось проверить обновления:', 'Update check failed:'],
+  ['เป็นเวอร์ชันล่าสุดแล้ว', 'установлена последняя версия', 'is up to date'],
+  ['ไม่สามารถเชื่อมต่อกับ NadaEQ Audio Engine ได้', 'Не удалось подключиться к аудиодвижку NadaEQ', 'Could not connect to NadaEQ Audio Engine'],
+  ['โหมดปัจจุบัน: Monitor + OS Priority', 'Текущий режим: Monitor + приоритет Windows', 'Current mode: Monitor + OS Priority'],
+  ['แสดงกราฟคลื่นเสียงอย่างเดียว', 'отображаются только осциллограммы', 'waveform monitoring only'],
+  ['เสียงเพลงยังออกลำโพงตรงโดยไม่ผ่าน EQ / ViPER FX / Spatial 7.1', 'Звук идёт напрямую на устройство, минуя EQ / ViPER FX / Spatial 7.1', 'Audio is routed directly, bypassing EQ / ViPER FX / Spatial 7.1'],
+  ['เปิดใช้งานปรับแต่งเสียงจริง (Activate Active DSP)', 'Включить полноценную обработку звука', 'Activate full audio processing'],
+  ['ติดตั้ง Virtual Driver', 'Установить виртуальный драйвер', 'Install virtual driver'],
+  ['Installing Driver...', 'Установка драйвера…', 'Installing driver…'],
+  ['เปิดเล่นเสียงจากแอปใดก็ได้ในเครื่อง (Spotify, YouTube, Discord, เกม) แอปจะปรากฏที่นี่โดยอัตโนมัติใน 0.5 วินาที', 'Запустите звук в любом приложении (Spotify, YouTube, Discord или игре) — оно появится здесь автоматически.', 'Play audio in any app (Spotify, YouTube, Discord, or a game) and it will appear here automatically.'],
+  ['ช่องเสียงขาออก (Output Route)', 'Устройство вывода', 'Output route'],
+  ['อุปกรณ์ที่ล็อกไว้ถูกตัดการเชื่อมต่อ ระบบ Fallback ให้อัตโนมัติ', 'Закреплённое устройство отключено. Автоматически выбрано резервное устройство.', 'Pinned device disconnected. Automatic fallback is active.'],
+  ['Solo ฟังเฉพาะแอปนี้', 'Solo — оставить звук только этого приложения', 'Solo — listen to this app only'],
+  ['Mute ปิดเสียงแอปนี้', 'Выключить звук приложения', 'Mute this app'],
+  ['ปรับแต่ง Parametric EQ & AutoEQ ประจำแอปนี้ก่อนเข้า Master', 'Настроить Parametric EQ и AutoEQ для приложения до Master', 'Configure this app’s Parametric EQ & AutoEQ before Master'],
+  ['ปรับแต่ง ViPER / FX Rack ประจำแอปนี้ก่อนเข้า Master', 'Настроить ViPER / FX Rack для приложения до Master', 'Configure this app’s ViPER / FX Rack before Master'],
+  ['อุปกรณ์ที่เลือกไว้ไม่พบในระบบแล้ว (หยุดการแก้ไขเพื่อป้องกันการเขียนทับโปรไฟล์อื่น)', 'Выбранное устройство больше не найдено. Изменения остановлены, чтобы не перезаписать другой профиль.', 'The selected device is no longer available. Editing stopped to protect other profiles.'],
+  ['กรุณาเลือกอุปกรณ์ปลายทางก่อน', 'Сначала выберите устройство вывода', 'Select an output device first'],
+  ['ค้นหาฐานข้อมูลหูฟังไม่สำเร็จ:', 'Не удалось выполнить поиск в базе наушников:', 'Headphone database search failed:'],
+  ['ไม่พบรุ่นหูฟังที่ตรงกับ', 'Подходящая модель наушников не найдена:', 'No matching headphone model found:'],
+  ['กรุณาระบุเส้นทางไฟล์', 'Укажите путь к файлу', 'Specify the file path'],
+  ['ไมโครโฟนต้นทาง (Physical Mic)', 'Исходный микрофон', 'Physical microphone'],
+  ['ส่งออกไปที่ (Virtual Mic / Monitor)', 'Вывод (виртуальный микрофон / монитор)', 'Output (Virtual Mic / Monitor)'],
+  ['ค้นหารุ่นหูฟัง เช่น', 'Поиск модели наушников, например', 'Search headphone models, e.g.'],
+  ['เลือกอุปกรณ์ปลายทาง...', 'Выберите устройство вывода…', 'Select output device…'],
+  ['ยังไม่เลือก', 'не выбрано', 'not selected'],
+];
+
+function translateThai(value: string, language: Language): string {
+  let result = value;
+  for (const [thai, russian, english] of THAI_TRANSLATIONS) {
+    const replacement = language === 'ru' ? russian : english;
+    if (result.includes(thai)) result = result.split(thai).join(replacement);
+  }
+  return result;
+}
+
 function initial(): Language {
   try {
     const value = localStorage.getItem(KEY);
@@ -64,12 +110,12 @@ function translate(value: string, language: Language): string {
     for (const [english, russian] of TRANSLATIONS) {
       if (result.includes(russian)) result = result.split(russian).join(english);
     }
-    return result;
+    return translateThai(result, language);
   }
   for (const [english, russian] of TRANSLATIONS) {
     if (result.includes(english)) result = result.split(english).join(russian);
   }
-  return result;
+  return translateThai(result, language);
 }
 
 const TRANSLATABLE_ATTRIBUTES = [
