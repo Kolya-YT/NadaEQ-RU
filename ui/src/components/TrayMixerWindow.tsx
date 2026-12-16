@@ -108,7 +108,7 @@ export const TrayMixerWindow: React.FC = () => {
                     <span>Громкость</span><strong>{Math.round(rule.volume * 100)}%</strong>
                   </div>
                   <input aria-label={`Громкость ${app.display_name}`} type="range" min="0" max="1.5" step="0.01"
-                    value={rule.volume} disabled={busy} style={{ width: '100%', accentColor: '#65b6ff' }}
+                    value={rule.volume} style={{ width: '100%', accentColor: '#65b6ff' }}
                     onChange={(e) => void saveRule({ ...rule, volume: Number(e.target.value) })}/>
                 </div>
 
@@ -117,13 +117,13 @@ export const TrayMixerWindow: React.FC = () => {
                     <span>Баланс L / R</span><strong>{Math.round(rule.pan * 100)}%</strong>
                   </div>
                   <input aria-label={`Баланс ${app.display_name}`} type="range" min="-1" max="1" step="0.05"
-                    value={rule.pan} disabled={busy} style={{ width: '100%', accentColor: '#65b6ff' }}
+                    value={rule.pan} style={{ width: '100%', accentColor: '#65b6ff' }}
                     onChange={(e) => void saveRule({ ...rule, pan: Number(e.target.value) })}/>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <label style={{ fontSize: 11, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <input type="checkbox" checked={rule.solo} disabled={busy}
+                    <input type="checkbox" checked={rule.solo}
                       onChange={(e) => void saveRule({ ...rule, solo: e.target.checked })}/> Только это приложение (Solo)
                   </label>
                   <span style={{ fontSize: 10, color: '#91a4b7' }}>{app.active_output_name}</span>
@@ -131,7 +131,7 @@ export const TrayMixerWindow: React.FC = () => {
 
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
                   <Headphones size={13}/>
-                  <select aria-label={`Устройство вывода ${app.display_name}`} value={target} disabled={busy}
+                  <select aria-label={`Устройство вывода ${app.display_name}`} value={target}
                     style={{ flex: 1, minWidth: 0, background: '#111a23', color: '#edf2f7', border: '1px solid #405265', borderRadius: 6, padding: 6 }}
                     onChange={(e) => void saveRule({ ...rule, output_target: e.target.value === '__auto__' ? { type: 'auto_priority' } : { type: 'pinned', device_id: e.target.value } })}>
                     <option value="__auto__">Автоматический выбор</option>
