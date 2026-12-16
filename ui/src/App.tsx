@@ -24,6 +24,7 @@ import { MicStudioPanel } from './components/MicStudioPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { SpatialStudioPanel } from './components/SpatialStudioPanel';
 import { extractHudMetrics, TopTransportBar } from './components/TopTransportBar';
+import { useLocalization } from './localization';
 import {
   checkForUpdates,
   commitLearnedReference,
@@ -107,6 +108,7 @@ function formatResamplerLabel(q: ResamplerQuality | undefined): string {
 }
 
 export const App: React.FC = () => {
+  const { language, setLanguage } = useLocalization();
   const [tab, setTab] = useState<NavTab>('studio');
   const [visMode, setVisMode] = useState<VisualizerMode>('split');
   const [bootState, setBootState] = useState<BootState>('loading');
@@ -933,6 +935,12 @@ export const App: React.FC = () => {
               </span>
             )}
           </button>
+          <label style={{display:'flex',flexDirection:'column',gap:5,padding:'12px 10px 4px',color:'var(--text-muted)',fontSize:10}}>
+            <span>Язык / Language</span>
+            <select value={language} onChange={e=>setLanguage(e.target.value as 'ru'|'en')} aria-label="Interface language">
+              <option value="ru">Русский</option><option value="en">English</option>
+            </select>
+          </label>
         </aside>
 
         <main className="main-stage">
