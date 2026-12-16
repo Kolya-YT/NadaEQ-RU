@@ -95,6 +95,25 @@ function isValidNavTab(v: string): v is NavTab {
   );
 }
 
+function withStartupTimeout<T>(promise: Promise<T>, operation: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      reject(new Error(`Startup timed out while waiting for ${operation} (20 seconds).`));
+    }, 20_000);
+
+    promise.then(
+      (value) => {
+        window.clearTimeout(timeoutId);
+        resolve(value);
+      },
+      (error: unknown) => {
+        window.clearTimeout(timeoutId);
+        reject(error);
+      },
+    );
+  });
+}
+
 function formatResamplerLabel(q: ResamplerQuality | undefined): string {
   switch (q) {
     case 'audiophile_sinc256':
@@ -220,15 +239,17 @@ export const App: React.FC = () => {
     const loadAll = async () => {
       try {
         const [cfg, delta, fac, initTab, about, cachedUpd] = await Promise.all([
-          getGlobalConfig(),
-          getEngineSnapshotDelta(0),
-          getFactoryPresets(),
-          getInitialTab().catch(() => 'studio'),
-          getAppAboutInfo().catch(() => null),
-          getUpdateStatus().catch(() => null),
+          withStartupTimeout(getGlobalConfig(), 'global configuration'),
+          withStartupTimeout(getEngineSnapshotDelta(0), 'audio engine snapshot'),
+          withStartupTimeout(getFactoryPresets(), 'factory presets'),
+          withStartupTimeout(getInitialTab().catch(() => 'studio'), 'initial tab'),
+          withStartupTimeout(getAppAboutInfo().catch(() => null), 'application metadata'),
+          withStartupTimeout(getUpdateStatus().catch(() => null), 'update status'),
         ]);
         if (!alive) return;
-        const snap = delta ? delta.snapshot : await getEngineSnapshot();
+        const snap = delta
+          ? delta.snapshot
+          : await withStartupTimeout(getEngineSnapshot(), 'full audio engine snapshot');
         if (!alive) return;
         snapshotSeqRef.current = delta?.seq ?? 0;
         lastConfigRevRef.current = snap.config_rev ?? 0;
