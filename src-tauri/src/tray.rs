@@ -3,7 +3,7 @@ use nada_core::{AbSlot, store};
 use std::sync::atomic::Ordering;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 pub fn attach_close_to_tray_handler(window: &WebviewWindow) {
     let win_clone = window.clone();
@@ -91,8 +91,8 @@ pub fn ensure_mixer_window(app: &AppHandle) {
             let height = (560.0 * scale) as i32;
             let pos = monitor.position();
             (
-                pos.x + size.width as i32 - width - (16.0 * scale) as i32,
-                pos.y + size.height as i32 - height - (52.0 * scale) as i32,
+                (pos.x + size.width as i32 - width - (16.0 * scale) as i32) as f64 / scale,
+                (pos.y + size.height as i32 - height - (52.0 * scale) as i32) as f64 / scale,
             )
         })
         .unwrap_or((900, 300));
@@ -101,7 +101,7 @@ pub fn ensure_mixer_window(app: &AppHandle) {
     if let Ok(win) = WebviewWindowBuilder::new(app, "tray-mixer", url)
         .title("NadaEQ — Микшер приложений")
         .inner_size(390.0, 560.0)
-        .position(x as f64, y as f64)
+        .position(x, y)
         .decorations(false)
         .resizable(false)
         .always_on_top(true)
