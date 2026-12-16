@@ -2,9 +2,11 @@ name: Windows build and release
 on:
   push:
     branches: [feature/russian-localization-autostart]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 concurrency:
-  group: nadaeq-ru-windows-release
+  group: nadaeq-ru-windows-release-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -23,12 +25,16 @@ jobs:
       - name: Build UI
         working-directory: ui
         run: bun run build
+      - name: Fetch and verify WHQL driver resources
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-assets.ps1
       - name: Test Rust workspace
         run: cargo test --workspace --locked
       - name: Build NSIS installer
+        if: github.event_name != 'pull_request'
         working-directory: ui
         run: bunx tauri build --config ../src-tauri/tauri.conf.json --bundles nsis
       - name: Publish release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.3.2
