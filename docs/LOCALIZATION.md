@@ -1,9 +1,9 @@
 # Localization workflow
 
-NadaEQ RU uses a small typed translation dictionary in `ui/src/i18n.ts`.
+NadaEQ RU uses a typed translation dictionary in `ui/src/i18n.ts`.
 
-- Add new labels to both `ru` and `en` dictionaries.
-- Use `translate(language, 'key')` instead of hard-coding visible copy in shared UI.
+- Add every user-visible label to both `ru` and `en` dictionaries.
+- Use `translate(language, 'key')` instead of hard-coding shared UI copy.
 - Keep audio-engine identifiers, IPC event names, enum values, presets, file formats, and protocol values untranslated.
 - Preserve the original license and copyright notice.
 

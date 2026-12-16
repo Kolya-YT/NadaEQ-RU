@@ -15,8 +15,8 @@ export const translations = {
     startWithWindows: 'Start with Windows',
     startWithWindowsHelp: 'Start NadaEQ automatically when you sign in to Windows.',
     startMinimized: 'Start minimized to tray',
-    startMinimizedHelp: 'Keep the audio engine running without opening the main window.',
-    manualLaunchHelp: 'Starting NadaEQ manually always opens the main window.',
+    startMinimizedHelp: 'On Windows sign-in, keep the audio engine running without opening the main window.',
+    manualLaunchHelp: 'Launching NadaEQ manually always opens the main window.',
     zeroWebview: 'Zero-WebView background mode',
     zeroWebviewHelp: 'Release WebView2 memory when the window is minimized to the tray.',
     updateCheck: 'Check for updates on startup',
@@ -50,7 +50,7 @@ export const translations = {
     startWithWindows: 'Запускать вместе с Windows',
     startWithWindowsHelp: 'Автоматически запускать NadaEQ при входе в Windows.',
     startMinimized: 'Запускать свёрнутым в трей',
-    startMinimizedHelp: 'Запускать аудиодвижок без открытия главного окна.',
+    startMinimizedHelp: 'При входе в Windows аудиодвижок запускается без открытия главного окна.',
     manualLaunchHelp: 'При обычном запуске вручную главное окно всегда открывается.',
     zeroWebview: 'Фоновый режим без WebView',
     zeroWebviewHelp: 'Освобождать память WebView2 при сворачивании в трей.',
@@ -73,6 +73,7 @@ export const translations = {
 } as const;
 
 export type TranslationKey = keyof typeof translations.en;
+
 export function translate(language: Language, key: TranslationKey): string {
   return translations[language][key] ?? translations.en[key];
 }

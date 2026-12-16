@@ -9,7 +9,9 @@ export function loadLanguage(): Language {
   } catch {
     // Storage may be unavailable in hardened or private WebView contexts.
   }
-  const systemLanguage = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : 'en';
+
+  const systemLanguage =
+    typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : 'en';
   return systemLanguage.startsWith('ru') ? 'ru' : 'en';
 }
 
