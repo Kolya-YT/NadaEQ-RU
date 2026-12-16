@@ -3,6 +3,9 @@ on:
   push:
     branches: [feature/russian-localization-autostart]
   workflow_dispatch:
+concurrency:
+  group: nadaeq-ru-windows-release
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
