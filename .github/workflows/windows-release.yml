@@ -31,8 +31,7 @@ jobs:
         run: cargo test --workspace --locked
       - name: Build NSIS installer
         if: github.event_name != 'pull_request'
-        working-directory: ui
-        run: bunx tauri build --config ../src-tauri/tauri.conf.json --bundles nsis
+        run: .\ui\node_modules\.bin\tauri.cmd build --config .\src-tauri\tauri.conf.json --bundles nsis
       - name: Publish release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
