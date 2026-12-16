@@ -41,8 +41,10 @@
   // Start immediately: this also works if this file is loaded after DOMContentLoaded.
   window.setTimeout(() => {
     const root = document.getElementById(rootId);
-    if (root && !root.querySelector('.app-shell')) {
-      report('STARTUP TIMEOUT', 'React app-shell was not mounted within 15 seconds. The frontend module may not have executed.');
+    // Both the full studio and compact tray mixer mount React, but only the
+    // studio uses .app-shell. Do not report a false startup failure for mixer.
+    if (root && !root.querySelector('[data-nada-app-mounted]')) {
+      report('STARTUP TIMEOUT', 'React application was not mounted within 15 seconds. The frontend module may not have executed.');
     }
   }, 15000);
 })();
