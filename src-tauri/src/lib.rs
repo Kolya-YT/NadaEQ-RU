@@ -453,7 +453,7 @@ pub fn run() {
         (a, b) => a.or(b),
     };
 
-    let start_minimized = !explicit_open && (initial_config.start_minimized || explicit_minimized);
+    let start_minimized = !explicit_open && (explicit_minimized || (is_autostart && initial_config.start_minimized));
 
     let initial_tab = requested_tab.unwrap_or_else(|| "studio".to_string());
 

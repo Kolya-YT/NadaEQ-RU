@@ -1,0 +1,45 @@
+name: Windows build and release
+on:
+  push:
+    branches: [feature/russian-localization-autostart]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: nadaeq-ru-windows-release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install UI dependencies
+        working-directory: ui
+        run: bun install --frozen-lockfile
+      - name: Build UI
+        working-directory: ui
+        run: bun run build
+      - name: Fetch and verify WHQL driver resources
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-assets.ps1
+      - name: Test Rust workspace
+        run: cargo test --workspace --locked
+      - name: Build NSIS installer
+        if: github.event_name != 'pull_request'
+        run: .\ui\node_modules\.bin\tauri.cmd build --config .\src-tauri\tauri.conf.json --bundles nsis
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.2
+          target_commitish: ${{ github.sha }}
+          name: NadaEQ RU v1.3.2
+          body: "NadaEQ RU Windows installer. Russian/English UI and corrected startup behavior."
+          draft: false
+          prerelease: false
+          files: target/release/bundle/nsis/*.exe
