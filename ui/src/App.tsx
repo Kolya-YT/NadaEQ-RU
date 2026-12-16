@@ -1263,5 +1263,10 @@ const MainApp: React.FC = () => {
 
 export const App: React.FC = () => {
   const isTrayMixer = new URLSearchParams(window.location.search).get('window') === 'tray-mixer';
-  return isTrayMixer ? <TrayMixerWindow /> : <MainApp />;
+  // Mark the React root for both the full studio and the compact tray mixer.
+  return (
+    <div data-nada-app-mounted={isTrayMixer ? 'tray-mixer' : 'main'} style={{ display: 'contents' }}>
+      {isTrayMixer ? <TrayMixerWindow /> : <MainApp />}
+    </div>
+  );
 };
