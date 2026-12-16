@@ -3,7 +3,7 @@ use nada_core::{AbSlot, store};
 use std::sync::atomic::Ordering;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 pub fn attach_close_to_tray_handler(window: &WebviewWindow) {
     let win_clone = window.clone();
@@ -68,89 +68,85 @@ pub fn ensure_main_window(app: &AppHandle) {
     }
 }
 
+/// Show a compact, independent per-app mixer without waking the full studio window.
+pub fn ensure_mixer_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("tray-mixer") {
+        if win.is_visible().unwrap_or(false) {
+            let _ = win.hide();
+        } else {
+            let _ = win.show();
+            let _ = win.set_focus();
+        }
+        return;
+    }
+
+    let (x, y) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|monitor| {
+            let size = monitor.size();
+            let scale = monitor.scale_factor();
+            let width = (390.0 * scale) as i32;
+            let height = (560.0 * scale) as i32;
+            let pos = monitor.position();
+            (
+                pos.x + size.width as i32 - width - (16.0 * scale) as i32,
+                pos.y + size.height as i32 - height - (52.0 * scale) as i32,
+            )
+        })
+        .unwrap_or((900, 300));
+
+    let url = WebviewUrl::App("index.html?window=tray-mixer".into());
+    if let Ok(win) = WebviewWindowBuilder::new(app, "tray-mixer", url)
+        .title("NadaEQ — Микшер приложений")
+        .inner_size(390.0, 560.0)
+        .position(x as f64, y as f64)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible(true)
+        .build()
+    {
+        let mixer = win.clone();
+        win.on_window_event(move |event| {
+            if let WindowEvent::Focused(false) = event {
+                let _ = mixer.hide();
+            }
+        });
+    }
+}
+
 pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open_item = MenuItem::with_id(app, "open", "Open NadaEQ Studio", true, None::<&str>)?;
-    let bypass_item = MenuItem::with_id(
-        app,
-        "toggle_bypass",
-        "Toggle Global EQ Bypass",
-        true,
-        None::<&str>,
-    )?;
-    let cycle_dev_item = MenuItem::with_id(
-        app,
-        "cycle_device",
-        "Cycle Priority Output Device",
-        true,
-        None::<&str>,
-    )?;
+    let open_item = MenuItem::with_id(app, "open", "Открыть NadaEQ RU", true, None::<&str>)?;
+    let mixer_item = MenuItem::with_id(app, "mixer", "Микшер приложений…", true, None::<&str>)?;
+    let bypass_item = MenuItem::with_id(app, "toggle_bypass", "Вкл./выкл. общий эквалайзер", true, None::<&str>)?;
+    let cycle_dev_item = MenuItem::with_id(app, "cycle_device", "Следующее устройство вывода", true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
-    let p_flat = MenuItem::with_id(app, "preset_flat", "Preset: Flat", true, None::<&str>)?;
-    let p_harman = MenuItem::with_id(
-        app,
-        "preset_harman",
-        "Preset: Music Harman",
-        true,
-        None::<&str>,
-    )?;
-    let p_fps = MenuItem::with_id(
-        app,
-        "preset_fps",
-        "Preset: FPS Footsteps",
-        true,
-        None::<&str>,
-    )?;
-    let p_night = MenuItem::with_id(
-        app,
-        "preset_night",
-        "Preset: Late Night",
-        true,
-        None::<&str>,
-    )?;
+    let p_flat = MenuItem::with_id(app, "preset_flat", "Пресет: Flat", true, None::<&str>)?;
+    let p_harman = MenuItem::with_id(app, "preset_harman", "Пресет: Music Harman", true, None::<&str>)?;
+    let p_fps = MenuItem::with_id(app, "preset_fps", "Пресет: FPS Footsteps", true, None::<&str>)?;
+    let p_night = MenuItem::with_id(app, "preset_night", "Пресет: Late Night", true, None::<&str>)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    let check_updates_item = MenuItem::with_id(
-        app,
-        "check_updates",
-        "Check for Updates...",
-        true,
-        None::<&str>,
-    )?;
-    let quit_item = MenuItem::with_id(
-        app,
-        "safe_quit",
-        "Safe Quit (Restore Default Audio)",
-        true,
-        None::<&str>,
-    )?;
+    let check_updates_item = MenuItem::with_id(app, "check_updates", "Проверить обновления…", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "safe_quit", "Безопасный выход (восстановить звук)", true, None::<&str>)?;
 
     let menu = Menu::with_items(
         app,
-        &[
-            &open_item,
-            &bypass_item,
-            &cycle_dev_item,
-            &sep1,
-            &p_flat,
-            &p_harman,
-            &p_fps,
-            &p_night,
-            &sep2,
-            &check_updates_item,
-            &quit_item,
-        ],
+        &[&open_item, &mixer_item, &bypass_item, &cycle_dev_item, &sep1, &p_flat, &p_harman, &p_fps, &p_night, &sep2, &check_updates_item, &quit_item],
     )?;
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .tooltip("NadaEQ — Real-Time Audio Studio (Rust Engine Running)")
+        .tooltip("NadaEQ — аудиодвижок работает")
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => ensure_main_window(app),
+            "mixer" => ensure_mixer_window(app),
             "toggle_bypass" => {
                 let st = app.state::<AppState>();
-                let updated = st
-                    .engine
-                    .update_config(|c| c.global_bypass = !c.global_bypass);
+                let updated = st.engine.update_config(|c| c.global_bypass = !c.global_bypass);
                 let _ = app.emit("nada://config-updated", &updated);
             }
             "cycle_device" => {
@@ -169,13 +165,11 @@ pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
                 let _ = app.emit("nada://switch-tab", "about");
                 let app_clone = app.clone();
                 let cache_clone = std::sync::Arc::clone(&st.update_cache);
-                let _ = std::thread::Builder::new()
-                    .name("nada-tray-update-check".into())
-                    .spawn(move || {
-                        let res = crate::updater::fetch_latest_github_release();
-                        *cache_clone.lock() = Some(res.clone());
-                        let _ = app_clone.emit("nada://update-status", &res);
-                    });
+                let _ = std::thread::Builder::new().name("nada-tray-update-check".into()).spawn(move || {
+                    let res = crate::updater::fetch_latest_github_release();
+                    *cache_clone.lock() = Some(res.clone());
+                    let _ = app_clone.emit("nada://update-status", &res);
+                });
             }
             "safe_quit" => {
                 let st = app.state::<AppState>();
@@ -185,13 +179,8 @@ pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                ensure_main_window(tray.app_handle());
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                ensure_mixer_window(tray.app_handle());
             }
         });
 
@@ -204,9 +193,7 @@ pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
 
 fn apply_quick_preset(app: &AppHandle, preset_name: &str) {
     let presets = store::factory_presets();
-    let Some(found) = presets.into_iter().find(|p| p.name == preset_name) else {
-        return;
-    };
+    let Some(found) = presets.into_iter().find(|p| p.name == preset_name) else { return; };
     let st = app.state::<AppState>();
     let snap = st.engine.snapshot();
     if let Some(dev_id) = snap.active_primary_device_id {
