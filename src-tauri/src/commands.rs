@@ -65,7 +65,6 @@ pub fn open_external_url(url: String) -> Result<(), String> {
                 | "https://github.com/Kolya-YT/NadaEQ-RU/releases"
                 | "https://github.com/Kolya-YT/NadaEQ-RU/releases/latest"
                 | "https://github.com/Kolya-YT/NadaEQ-RU/issues"
-                | "https://github.com/Kolya-YT/NadaEQ-RU"
         ) || trimmed.starts_with("https://github.com/Kolya-YT/NadaEQ-RU/releases/tag/")
             || trimmed.starts_with("https://github.com/Kolya-YT/NadaEQ-RU/releases/download/"));
     if !allowed {
