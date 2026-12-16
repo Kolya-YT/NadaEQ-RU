@@ -5,6 +5,7 @@
   "windows": ["main", "tray-mixer"],
   "permissions": [
     "core:default",
+    "core:event:default",
     "allow-get-initial-tab",
     "allow-get-app-about-info",
     "allow-open-external-url",
