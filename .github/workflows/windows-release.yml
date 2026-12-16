@@ -18,7 +18,15 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.2.0
+          cache: true
+          cache-dependency-path: ui/bun.lock
       - uses: dtolnay/rust-toolchain@stable
+      # Reuse compiled Rust dependencies and workspace artifacts across Windows CI runs.
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-msvc
+          cache-on-failure: true
       - name: Install UI dependencies
         working-directory: ui
         run: bun install --frozen-lockfile
