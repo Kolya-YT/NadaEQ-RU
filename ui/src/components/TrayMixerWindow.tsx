@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
 import { Headphones, Volume2, VolumeX, SlidersHorizontal, X, RefreshCw } from 'lucide-react';
-import type { AppRule, EngineSnapshot, GlobalConfig } from '../types/nada';
+import type { AppRule, EngineSnapshot } from '../types/nada';
 
 const panel: React.CSSProperties = {
   width: '100%', height: '100%', boxSizing: 'border-box', padding: 14,
@@ -22,18 +22,13 @@ const mutedButton: React.CSSProperties = { ...button, background: '#542f35', bor
 
 export const TrayMixerWindow: React.FC = () => {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null);
-  const [config, setConfig] = useState<GlobalConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
-      const [nextSnapshot, nextConfig] = await Promise.all([
-        invoke<EngineSnapshot>('get_engine_snapshot'),
-        invoke<GlobalConfig>('get_global_config'),
-      ]);
+      const nextSnapshot = await invoke<EngineSnapshot>('get_engine_snapshot');
       setSnapshot(nextSnapshot);
-      setConfig(nextConfig);
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -53,8 +48,7 @@ export const TrayMixerWindow: React.FC = () => {
   const saveRule = async (rule: AppRule) => {
     setBusy(true);
     try {
-      const next = await invoke<GlobalConfig>('update_app_rule', { rule });
-      setConfig(next);
+      await invoke('update_app_rule', { rule });
       setError(null);
     } catch (e) {
       setError(String(e));
