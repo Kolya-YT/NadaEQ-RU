@@ -148,7 +148,7 @@ fn parse_release_payload(current_version: &str, body_bytes: &[u8]) -> Result<Upd
         latest_version: Some(clean_latest),
         release_name: release.name.filter(|s| !s.trim().is_empty()),
         update_available,
-        release_url: if release.html_url.starts_with("https://github.com/yutthaphon/NadaEQ/") {
+        release_url: if release.html_url.starts_with("https://github.com/Kolya-YT/NadaEQ-RU/releases/tag/") {
             release.html_url
         } else {
             DEFAULT_RELEASES_URL.to_string()
@@ -375,5 +375,20 @@ mod tests {
         assert_eq!(res.latest_version.as_deref(), Some("1.4.0"));
         assert_eq!(res.asset_name.as_deref(), Some("NadaEQ_1.4.0_x64-setup.exe"));
         assert_eq!(res.asset_size_bytes, Some(3400000));
+        assert_eq!(
+            res.release_url,
+            "https://github.com/Kolya-YT/NadaEQ-RU/releases/tag/v1.4.0"
+        );
+    }
+
+    #[test]
+    fn release_payload_rejects_external_release_url() {
+        let payload = br#"{
+            "tag_name": "v1.4.0",
+            "html_url": "https://example.com/releases/tag/v1.4.0",
+            "assets": []
+        }"#;
+        let res = parse_release_payload("1.3.2", payload).expect("parses payload");
+        assert_eq!(res.release_url, DEFAULT_RELEASES_URL);
     }
 }

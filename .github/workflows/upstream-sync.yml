@@ -1,0 +1,112 @@
+name: Sync upstream NadaEQ
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: nadaeq-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      has_changes: ${{ steps.changes.outputs.has_changes }}
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure git and fetch upstream
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/yutthaphon/NadaEQ.git
+          git fetch upstream main
+
+      - name: Check whether upstream has new commits
+        id: changes
+        shell: bash
+        run: |
+          BASE="$(git merge-base origin/main upstream/main)"
+          COUNT="$(git rev-list --count "$BASE"..upstream/main)"
+          echo "has_changes=$([ "$COUNT" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Upstream commits not yet in fork: $COUNT"
+
+      - name: Prepare and push upstream sync branch
+        if: steps.changes.outputs.has_changes == 'true'
+        shell: bash
+        run: |
+          BRANCH="automation/upstream-sync"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit upstream/main
+          else
+            git checkout -b "$BRANCH" origin/main
+            git merge --no-edit upstream/main
+          fi
+          git push --force-with-lease origin "$BRANCH"
+
+  validate:
+    needs: sync
+    if: needs.sync.outputs.has_changes == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout proposed sync
+        uses: actions/checkout@v4
+        with:
+          ref: automation/upstream-sync
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.0
+          cache: true
+          cache-dependency-path: ui/bun.lock
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-msvc
+          cache-on-failure: true
+      - name: Install UI dependencies
+        working-directory: ui
+        run: bun install --frozen-lockfile
+      - name: Build UI
+        working-directory: ui
+        run: bun run build
+      - name: Fetch and verify WHQL driver resources
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-assets.ps1
+      - name: Test Rust workspace
+        run: cargo test --workspace --locked
+
+  open-pr:
+    needs: [sync, validate]
+    if: needs.sync.outputs.has_changes == 'true' && needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout proposed sync
+        uses: actions/checkout@v4
+        with:
+          ref: automation/upstream-sync
+      - name: Open or update upstream PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          EXISTING="$(gh pr list --base main --head automation/upstream-sync --state open --json number --jq '.[0].number')"
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "chore: sync latest upstream NadaEQ" --body-file .github/UPSTREAM_SYNC_PR.md
+          else
+            gh pr create --base main --head automation/upstream-sync \
+              --title "chore: sync latest upstream NadaEQ" \
+              --body-file .github/UPSTREAM_SYNC_PR.md
+          fi

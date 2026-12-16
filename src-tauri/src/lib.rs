@@ -491,6 +491,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_initial_tab,
+            commands::open_app_mixer_settings,
             commands::get_app_about_info,
             commands::open_external_url,
             commands::get_update_status,

@@ -455,3 +455,12 @@ pub fn inspect_hrtf_file(path: String) -> Result<String, String> {
 pub fn get_visualizer_binary(state: State<'_, AppState>) -> Response {
     Response::new(state.engine.encode_visualizer_binary())
 }
+
+
+/// Open the full app mixer with the same live engine state used by the tray mixer.
+#[tauri::command]
+pub fn open_app_mixer_settings(app: AppHandle, state: State<'_, AppState>) {
+    *state.pending_tab.lock() = Some("apps".to_string());
+    crate::tray::ensure_main_window(&app);
+    let _ = app.emit("nada://switch-tab", "apps");
+}
