@@ -95,7 +95,7 @@ pub fn ensure_mixer_window(app: &AppHandle) {
                 (pos.y + size.height as i32 - height - (52.0 * scale) as i32) as f64 / scale,
             )
         })
-        .unwrap_or((900, 300));
+        .unwrap_or((900.0, 300.0));
 
     let url = WebviewUrl::App("index.html?window=tray-mixer".into());
     if let Ok(win) = WebviewWindowBuilder::new(app, "tray-mixer", url)
