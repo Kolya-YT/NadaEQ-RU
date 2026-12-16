@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AboutPanel } from './components/AboutPanel';
 import { AppMixerPanel } from './components/AppMixerPanel';
+import { TrayMixerWindow } from './components/TrayMixerWindow';
 import { DevicePriorityPanel } from './components/DevicePriorityPanel';
 import { EqStudioPanel } from './components/EqStudioPanel';
 import { FxRackPanel } from './components/FxRackPanel';
@@ -126,7 +127,7 @@ function formatResamplerLabel(q: ResamplerQuality | undefined): string {
   }
 }
 
-export const App: React.FC = () => {
+const MainApp: React.FC = () => {
   const { language, setLanguage } = useLocalization();
   const [tab, setTab] = useState<NavTab>('studio');
   const [visMode, setVisMode] = useState<VisualizerMode>('split');
@@ -1248,4 +1249,10 @@ export const App: React.FC = () => {
       </footer>
     </div>
   );
+};
+
+
+export const App: React.FC = () => {
+  const isTrayMixer = new URLSearchParams(window.location.search).get('window') === 'tray-mixer';
+  return isTrayMixer ? <TrayMixerWindow /> : <MainApp />;
 };
