@@ -1,6 +1,8 @@
-import {useCallback,useEffect,useState} from 'react';
-export type Language='ru'|'en';
-const KEY='nadaeq-ru-language';
+import { useCallback, useEffect, useState } from 'react';
+
+export type Language = 'ru' | 'en';
+const KEY = 'nadaeq-ru-language';
+
 const RU:Record<string,string>={
 'Workspace':'Рабочая область','System':'Система','Workspace Navigation':'Навигация',
 'EQ & AutoEQ Studio':'Эквалайзер и AutoEQ','ViPER / FX Rack':'Эффекты ViPER / FX',
@@ -43,7 +45,102 @@ const RU:Record<string,string>={
 'Headphone AutoEQ Database (Harman Calibration)':'База AutoEQ наушников (Harman)',
 'Searching headphone catalog...':'Поиск в каталоге наушников…'
 };
-function initial():Language{try{const v=localStorage.getItem(KEY);if(v==='ru'||v==='en')return v;}catch{}return navigator.language.toLowerCase().startsWith('ru')?'ru':'en';}
-function translate(s:string,l:Language){let o=s;const pairs=Object.entries(RU).sort((x,y)=>y[0].length-x[0].length);if(l==='en'){for(const [a,b] of pairs)if(o.includes(b))o=o.split(b).join(a);return o;}for(const [a,b] of pairs)if(o.includes(a))o=o.split(a).join(b);return o;}
-function walk(n:Node,l:Language):void{if(n.nodeType===Node.TEXT_NODE){if(n.nodeValue)n.nodeValue=translate(n.nodeValue,l);return;}if(n.nodeType!==Node.ELEMENT_NODE)return;const e=n as HTMLElement;for(const a of ['placeholder','title','aria-label','aria-description']){const v=e.getAttribute(a);if(v)e.setAttribute(a,translate(v,l));}Array.from(n.childNodes).forEach(c=>walk(c,l));}
-export function useLocalization(){const [language,set]=useState<Language>(initial);const setLanguage=useCallback((l:Language)=>{set(l);try{localStorage.setItem(KEY,l);}catch{}},[]);useEffect(()=>{walk(document.body,language);const observer=new MutationObserver(rs=>rs.forEach(r=>{if(r.type==='characterData')walk(r.target,language);if(r.type==='childList')Array.from(r.addedNodes).forEach(n=>walk(n,language));if(r.type==='attributes')walk(r.target,language);}));observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','aria-description']});return()=>observer.disconnect();},[language]);return{language,setLanguage};}
+
+const TRANSLATIONS = Object.entries(RU).sort((a, b) => b[0].length - a[0].length);
+
+function initial(): Language {
+  try {
+    const value = localStorage.getItem(KEY);
+    if (value === 'ru' || value === 'en') return value;
+  } catch {
+    // localStorage can be unavailable in restricted WebView contexts.
+  }
+  return navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+}
+
+function translate(value: string, language: Language): string {
+  let result = value;
+  if (language === 'en') {
+    for (const [english, russian] of TRANSLATIONS) {
+      if (result.includes(russian)) result = result.split(russian).join(english);
+    }
+    return result;
+  }
+  for (const [english, russian] of TRANSLATIONS) {
+    if (result.includes(english)) result = result.split(english).join(russian);
+  }
+  return result;
+}
+
+const TRANSLATABLE_ATTRIBUTES = [
+  'placeholder',
+  'title',
+  'aria-label',
+  'aria-description',
+] as const;
+
+function walk(node: Node, language: Language): void {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const current = node.nodeValue;
+    if (current) {
+      const next = translate(current, language);
+      // Avoid no-op characterData mutations: the observer watches this subtree.
+      if (next !== current) node.nodeValue = next;
+    }
+    return;
+  }
+
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  const element = node as HTMLElement;
+  for (const attribute of TRANSLATABLE_ATTRIBUTES) {
+    const current = element.getAttribute(attribute);
+    if (current) {
+      const next = translate(current, language);
+      // Avoid no-op attribute mutations: the observer watches these attributes.
+      if (next !== current) element.setAttribute(attribute, next);
+    }
+  }
+
+  for (const child of Array.from(node.childNodes)) walk(child, language);
+}
+
+export function useLocalization() {
+  const [language, set] = useState<Language>(initial);
+
+  const setLanguage = useCallback((nextLanguage: Language) => {
+    set(nextLanguage);
+    try {
+      localStorage.setItem(KEY, nextLanguage);
+    } catch {
+      // Keep the in-memory language selection even if persistence is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    walk(document.body, language);
+
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === 'characterData' || record.type === 'attributes') {
+          walk(record.target, language);
+        } else if (record.type === 'childList') {
+          for (const addedNode of Array.from(record.addedNodes)) {
+            walk(addedNode, language);
+          }
+        }
+      }
+    });
+
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
+    });
+
+    return () => observer.disconnect();
+  }, [language]);
+
+  return { language, setLanguage };
+}
