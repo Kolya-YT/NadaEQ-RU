@@ -16,6 +16,7 @@ import {
   type HotkeyConfig,
   type MicChainConfig,
   type ResamplerQuality,
+  type UpdateCheckResult,
 } from '../types/nada';
 
 export function isTauriRuntime(): boolean {
@@ -32,6 +33,24 @@ export async function getAppAboutInfo(): Promise<AppAboutInfo> {
 
 export async function openExternalUrl(url: string): Promise<void> {
   return invoke<void>('open_external_url', { url });
+}
+
+export async function getUpdateStatus(): Promise<UpdateCheckResult | null> {
+  return invoke<UpdateCheckResult | null>('get_update_status');
+}
+
+export async function checkForUpdates(): Promise<UpdateCheckResult> {
+  return invoke<UpdateCheckResult>('check_for_updates');
+}
+
+export async function setUpdatePreferences(
+  autoCheckUpdates: boolean,
+  skippedUpdateVersion: string | null,
+): Promise<GlobalConfig> {
+  return invoke<GlobalConfig>('set_update_preferences', {
+    autoCheckUpdates,
+    skippedUpdateVersion,
+  });
 }
 
 export interface SnapshotDelta {

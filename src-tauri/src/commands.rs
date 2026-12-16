@@ -1,4 +1,4 @@
-use crate::{AppState, autostart, hotkeys};
+use crate::{AppState, autostart, hotkeys, updater};
 use nada_core::{
     AppRule, AutoEqRealtimeConfig, AutoSwitchRule, DeviceProfile, EngineMode, EngineSnapshot,
     EqProfile, GlobalConfig, HeadphoneEntry, HearingSafetyConfig, HotkeyConfig, MicChainConfig,
@@ -9,7 +9,7 @@ use nada_dsp::hrtf::inspect_custom_hrtf_file;
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
-use tauri::{AppHandle, Manager, State, ipc::Response};
+use tauri::{AppHandle, Emitter, Manager, State, ipc::Response};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MAX_EVAL_FREQS: usize = 2048;
@@ -53,15 +53,21 @@ pub fn get_app_about_info() -> AppAboutInfo {
 #[tauri::command]
 pub fn open_external_url(url: String) -> Result<(), String> {
     let trimmed = url.trim();
-    let allowed = matches!(
-        trimmed,
-        "https://github.com/yutthaphon"
-            | "https://github.com/yutthaphon/NadaEQ"
-            | "https://github.com/yutthaphon/NadaEQ/releases"
-            | "https://github.com/yutthaphon/NadaEQ/releases/latest"
-            | "https://github.com/yutthaphon/NadaEQ/issues"
-            | "https://yutthaphon.github.io/NadaEQ/"
-    );
+    let has_forbidden_chars = trimmed.contains("..")
+        || trimmed
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control());
+    let allowed = !has_forbidden_chars
+        && (matches!(
+            trimmed,
+            "https://github.com/yutthaphon"
+                | "https://github.com/yutthaphon/NadaEQ"
+                | "https://github.com/yutthaphon/NadaEQ/releases"
+                | "https://github.com/yutthaphon/NadaEQ/releases/latest"
+                | "https://github.com/yutthaphon/NadaEQ/issues"
+                | "https://yutthaphon.github.io/NadaEQ/"
+        ) || trimmed.starts_with("https://github.com/yutthaphon/NadaEQ/releases/tag/")
+            || trimmed.starts_with("https://github.com/yutthaphon/NadaEQ/releases/download/"));
     if !allowed {
         return Err("URL is not in the NadaEQ allowlist".to_string());
     }
@@ -73,6 +79,42 @@ pub fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+pub fn get_update_status(state: State<'_, AppState>) -> Option<updater::UpdateCheckResult> {
+    state.update_cache.lock().clone()
+}
+
+#[tauri::command]
+pub async fn check_for_updates(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<updater::UpdateCheckResult, String> {
+    let res = tauri::async_runtime::spawn_blocking(updater::fetch_latest_github_release)
+        .await
+        .map_err(|e| format!("Update check worker error: {e}"))?;
+    *state.update_cache.lock() = Some(res.clone());
+    let _ = app.emit("nada://update-status", &res);
+    Ok(res)
+}
+
+#[tauri::command]
+pub fn set_update_preferences(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    auto_check_updates: bool,
+    skipped_update_version: Option<String>,
+) -> Result<GlobalConfig, String> {
+    let clean_skip = skipped_update_version
+        .map(|s| s.trim().trim_start_matches(['v', 'V']).to_string())
+        .filter(|s| !s.is_empty());
+    let updated = state.engine.update_config(|cfg| {
+        cfg.auto_check_updates = auto_check_updates;
+        cfg.skipped_update_version = clean_skip;
+    });
+    let _ = app.emit("nada://config-updated", &updated);
+    Ok(updated)
+}
+
 #[derive(serde::Serialize)]
 pub struct SnapshotDelta {
     pub seq: u64,
@@ -81,7 +123,11 @@ pub struct SnapshotDelta {
 
 #[tauri::command]
 pub fn get_initial_tab(state: State<'_, AppState>) -> String {
-    state.initial_tab.clone()
+    state
+        .pending_tab
+        .lock()
+        .take()
+        .unwrap_or_else(|| state.initial_tab.clone())
 }
 
 #[tauri::command]

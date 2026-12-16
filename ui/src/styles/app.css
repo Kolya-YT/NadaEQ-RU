@@ -826,6 +826,51 @@ input[type="range"].studio-slider::-webkit-slider-thumb {
   outline-offset: 1px;
 }
 
+.brand-update-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.brand-update-btn:hover {
+  border-color: var(--sig-safe);
+  background: rgba(16, 185, 129, 0.25);
+  color: #ecfdf5;
+}
+
+.update-callout-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #d1fae5;
+  font-size: 12px;
+}
+
+.spin-icon {
+  animation: nada-spin 900ms linear infinite;
+}
+
+@keyframes nada-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 /* Status Footer */
 .status-footer {
   display: flex;

@@ -177,6 +177,12 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the check_for_updates command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-check-for-updates",
+          "markdownDescription": "Enables the check_for_updates command without any pre-configured scope."
+        },
+        {
           "description": "Enables the commit_learned_reference command without any pre-configured scope.",
           "type": "string",
           "const": "allow-commit-learned-reference",
@@ -235,6 +241,12 @@
           "type": "string",
           "const": "allow-get-initial-tab",
           "markdownDescription": "Enables the get_initial_tab command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_update_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-update-status",
+          "markdownDescription": "Enables the get_update_status command without any pre-configured scope."
         },
         {
           "description": "Enables the get_visualizer_binary command without any pre-configured scope.",
@@ -327,6 +339,12 @@
           "markdownDescription": "Enables the set_test_signal command without any pre-configured scope."
         },
         {
+          "description": "Enables the set_update_preferences command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-update-preferences",
+          "markdownDescription": "Enables the set_update_preferences command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_visualizer_active command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-visualizer-active",
@@ -367,6 +385,12 @@
           "type": "string",
           "const": "allow-update-pro-audio-settings",
           "markdownDescription": "Enables the update_pro_audio_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the check_for_updates command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-check-for-updates",
+          "markdownDescription": "Denies the check_for_updates command without any pre-configured scope."
         },
         {
           "description": "Denies the commit_learned_reference command without any pre-configured scope.",
@@ -427,6 +451,12 @@
           "type": "string",
           "const": "deny-get-initial-tab",
           "markdownDescription": "Denies the get_initial_tab command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_update_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-update-status",
+          "markdownDescription": "Denies the get_update_status command without any pre-configured scope."
         },
         {
           "description": "Denies the get_visualizer_binary command without any pre-configured scope.",
@@ -517,6 +547,12 @@
           "type": "string",
           "const": "deny-set-test-signal",
           "markdownDescription": "Denies the set_test_signal command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_update_preferences command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-update-preferences",
+          "markdownDescription": "Denies the set_update_preferences command without any pre-configured scope."
         },
         {
           "description": "Denies the set_visualizer_active command without any pre-configured scope.",

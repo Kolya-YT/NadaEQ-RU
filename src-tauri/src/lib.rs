@@ -2,6 +2,7 @@ pub mod autostart;
 mod commands;
 mod hotkeys;
 mod tray;
+pub mod updater;
 
 use nada_audio::AudioEngine;
 use nada_core::store;
@@ -368,6 +369,8 @@ pub struct AppState {
     pub engine: Arc<AudioEngine>,
     pub should_exit: Arc<AtomicBool>,
     pub initial_tab: String,
+    pub pending_tab: parking_lot::Mutex<Option<String>>,
+    pub update_cache: Arc<parking_lot::Mutex<Option<updater::UpdateCheckResult>>>,
 }
 
 /// Synchronize Windows Startup (`HKCU\...\Run\NadaEQ`) with `%APPDATA%\NadaEQ\config.json`
@@ -473,17 +476,26 @@ pub fn run() {
         Arc::new(parking_lot::Mutex::new(None));
     let watcher_slot_setup = Arc::clone(&watcher_slot);
 
+    let update_cache: Arc<parking_lot::Mutex<Option<updater::UpdateCheckResult>>> =
+        Arc::new(parking_lot::Mutex::new(None));
+    let update_cache_setup = Arc::clone(&update_cache);
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState {
             engine: Arc::clone(&engine),
             should_exit: Arc::clone(&should_exit),
             initial_tab,
+            pending_tab: parking_lot::Mutex::new(None),
+            update_cache,
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_initial_tab,
             commands::get_app_about_info,
             commands::open_external_url,
+            commands::get_update_status,
+            commands::check_for_updates,
+            commands::set_update_preferences,
             commands::get_engine_snapshot,
             commands::get_engine_snapshot_delta,
             commands::get_global_config,
@@ -576,6 +588,19 @@ pub fn run() {
                 schedule_working_set_trim(350);
             } else {
                 tray::ensure_main_window(handle);
+            }
+
+            if initial_config.auto_check_updates {
+                let upd_handle = handle.clone();
+                let upd_cache = Arc::clone(&update_cache_setup);
+                let _ = thread::Builder::new()
+                    .name("nada-update-checker".into())
+                    .spawn(move || {
+                        thread::sleep(Duration::from_secs(3));
+                        let res = updater::fetch_latest_github_release();
+                        *upd_cache.lock() = Some(res.clone());
+                        let _ = upd_handle.emit("nada://update-status", &res);
+                    });
             }
             Ok(())
         })

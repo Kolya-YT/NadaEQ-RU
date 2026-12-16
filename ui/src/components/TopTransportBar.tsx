@@ -30,6 +30,7 @@ interface Props {
   installingDriver: boolean;
   telemetryStale?: boolean;
   appVersion?: string;
+  updateVersion?: string | null;
   onOpenAbout?: () => void;
   onToggleBypass: () => void;
   onToggleTestSignal: () => void;
@@ -74,6 +75,7 @@ export const TopTransportBar: React.FC<Props> = ({
   installingDriver,
   telemetryStale,
   appVersion,
+  updateVersion,
   onOpenAbout,
   onToggleBypass,
   onToggleTestSignal,
@@ -116,6 +118,16 @@ export const TopTransportBar: React.FC<Props> = ({
                 title="เกี่ยวกับโปรแกรม เวอร์ชัน ผู้จัดทำ และสัญญาอนุญาต (About & License)"
               >
                 v{appVersion}
+              </button>
+            )}
+            {updateVersion && (
+              <button
+                type="button"
+                className="brand-update-btn"
+                onClick={onOpenAbout}
+                title={`มีเวอร์ชันใหม่ v${updateVersion} พร้อมให้ดาวน์โหลด (Update available)`}
+              >
+                <Download size={10} /> v{updateVersion}
               </button>
             )}
           </div>

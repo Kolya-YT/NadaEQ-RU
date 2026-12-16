@@ -702,6 +702,10 @@ fn default_schema_version() -> u32 {
     CURRENT_SCHEMA_VERSION
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GlobalConfig {
@@ -732,6 +736,10 @@ pub struct GlobalConfig {
     pub foreground_autoswitch_enabled: bool,
     #[serde(default)]
     pub foreground_rules: Vec<AutoSwitchRule>,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
+    #[serde(default)]
+    pub skipped_update_version: Option<String>,
 }
 
 impl Default for GlobalConfig {
@@ -757,6 +765,8 @@ impl Default for GlobalConfig {
             resampler_quality: ResamplerQuality::FastCubic,
             foreground_autoswitch_enabled: false,
             foreground_rules: Vec::new(),
+            auto_check_updates: true,
+            skipped_update_version: None,
         }
     }
 }
@@ -1123,6 +1133,8 @@ mod tests {
         let mut cfg: GlobalConfig = serde_json::from_str(legacy_json).expect("legacy json parses");
         assert!(cfg.global_bypass);
         assert_eq!(cfg.device_priority, vec!["usb_dac".to_string()]);
+        assert!(cfg.auto_check_updates);
+        assert!(cfg.skipped_update_version.is_none());
         cfg.sanitize();
         assert_eq!(cfg.schema_version, CURRENT_SCHEMA_VERSION);
     }

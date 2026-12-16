@@ -270,6 +270,8 @@ export interface GlobalConfig {
   resampler_quality?: ResamplerQuality;
   foreground_autoswitch_enabled?: boolean;
   foreground_rules?: AutoSwitchRule[];
+  auto_check_updates?: boolean;
+  skipped_update_version?: string | null;
 }
 
 export interface LiveDeviceInfo {
@@ -334,6 +336,21 @@ export interface AppAboutInfo {
   rust_edition: string;
   tauri_version: string;
   arch: string;
+}
+
+export interface UpdateCheckResult {
+  current_version: string;
+  latest_version: string | null;
+  release_name: string | null;
+  update_available: boolean;
+  release_url: string;
+  download_url: string | null;
+  asset_name: string | null;
+  asset_size_bytes: number | null;
+  release_notes: string | null;
+  published_at: string | null;
+  checked_at_unix: number;
+  error: string | null;
 }
 
 export interface HeadphoneEntry {

@@ -36,6 +36,7 @@ interface Props {
     foregroundAutoswitchEnabled: boolean;
     foregroundRules: AutoSwitchRule[];
   }) => void;
+  onToggleAutoCheckUpdates?: (enabled: boolean) => void;
   onResetDose: () => void;
 }
 
@@ -45,6 +46,7 @@ export const SettingsModal: React.FC<Props> = ({
   factoryPresets,
   onSaveSettings,
   onSaveProAudio,
+  onToggleAutoCheckUpdates,
   onResetDose,
 }) => {
   const [newExe, setNewExe] = useState('');
@@ -381,6 +383,20 @@ export const SettingsModal: React.FC<Props> = ({
                 type="checkbox"
                 checked={config.start_minimized}
                 onChange={(e) => push({ startMinimized: e.target.checked })}
+              />
+            </label>
+
+            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <div style={{ fontWeight: 600 }}>Auto-Check for Updates on Startup</div>
+                <div className="panel-subtitle">
+                  ตรวจหาเวอร์ชันใหม่จาก GitHub Repository อัตโนมัติเมื่อเปิดโปรแกรม
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={config.auto_check_updates ?? true}
+                onChange={(e) => onToggleAutoCheckUpdates?.(e.target.checked)}
               />
             </label>
           </div>

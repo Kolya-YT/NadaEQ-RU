@@ -8,11 +8,11 @@
   <a href="README.md">🇬🇧 English (README)</a> &nbsp;·&nbsp;
   <strong>🇹🇭 ภาษาไทย</strong> &nbsp;·&nbsp;
   <a href="https://yutthaphon.github.io/NadaEQ/?lang=th">🌐 เว็บไซต์โครงการ (GitHub Pages)</a> &nbsp;·&nbsp;
-  <a href="https://github.com/yutthaphon/NadaEQ/releases/latest">⬇ ดาวน์โหลด v1.3.1</a>
+  <a href="https://github.com/yutthaphon/NadaEQ/releases/latest">⬇ ดาวน์โหลด v1.3.2</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/yutthaphon/NadaEQ/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.1-f59e0b?style=flat-square" alt="Release v1.3.1" /></a>
+  <a href="https://github.com/yutthaphon/NadaEQ/releases/latest"><img src="https://img.shields.io/badge/release-v1.3.2-f59e0b?style=flat-square" alt="Release v1.3.2" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-38bdf8?style=flat-square" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/stack-Rust%20%2B%20Tauri%20v2%20%2B%20React%2019-6366f1?style=flat-square" alt="Rust + Tauri v2 + React 19" />
@@ -23,11 +23,11 @@
 
 **NadaEQ** คือชุดสตูดิโอปรับแต่งเสียงระดับระบบและแยกเสียงรายโปรแกรมแบบเรียลไทม์บน Windows โอเพนซอร์ส 100% (`MIT`) ที่รวม **อีควอไลเซอร์ 24-Band Parametric / 1025-Tap Linear-Phase FIR**, **ระบบ AutoEQ ปรับสมดุลเสียงอัตโนมัติ**, **แผงเอฟเฟกต์สไตล์ ViPER4Android / FxSound / Wavelet 5 โมดูล**, **ระบบเสียงรอบทิศทาง Virtual 7.1 & HRIR / `.sofa`**, **มิกเซอร์แยกเสียงและแยกช่องขาออกรายแอป (Per-App WASAPI Router)** และ **AI ตัดเสียงรบกวนไมโครโฟน (`nnnoiseless`)** พัฒนาด้วย **Rust แท้ 100%** (`#![forbid(unsafe_code)]` ใน `nada-dsp`) คู่กับหน้าจอสไตล์เครื่องเสียงสตูดิโอ **Tauri v2 + React 19 + Canvas 2D**
 
-รวมจุดเด่นของ **Equalizer APO + Peace**, **FxSound**, **ViPER4Android**, **Wavelet**, **SteelSeries Sonar**, **EarTrumpet** และ **Voicemeeter** ไว้ในตัวติดตั้งเดียวขนาดเพียง `3.16 MB` ขับเคลื่อนด้วย **เอนจินเสียง Steady-State Zero-Allocation แบบ Revision-Gated** (`3.0 ms` High-Resolution Timer พร้อมระดับความสำคัญ **MMCSS `"Pro Audio"`**, เธรดโหลดไฟล์/FIR แยกนอก RT และระบบบันทึกคอนฟิกแบบ Atomic Debounced), **โหมด Zero-WebView Tray** (คืน RAM ฝั่งหน้าจอเหลือ `0 MB`), **Single-Instance Guard** และ **Transactional 3-Role Crash-Safe Watchdog** ที่รับประกันคืนค่าหูฟัง/ลำโพงหลักครบทั้ง 3 Role อัตโนมัติเสมอ
+รวมจุดเด่นของ **Equalizer APO + Peace**, **FxSound**, **ViPER4Android**, **Wavelet**, **SteelSeries Sonar**, **EarTrumpet** และ **Voicemeeter** ไว้ในตัวติดตั้งเดียวขนาดเพียง `3.19 MB` ขับเคลื่อนด้วย **เอนจินเสียง Steady-State Zero-Allocation แบบ Revision-Gated** (`3.0 ms` High-Resolution Timer พร้อมระดับความสำคัญ **MMCSS `"Pro Audio"`**, เธรดโหลดไฟล์/FIR แยกนอก RT และระบบบันทึกคอนฟิกแบบ Atomic Debounced), **โหมด Zero-WebView Tray** (คืน RAM ฝั่งหน้าจอเหลือ `0 MB`), **Single-Instance Guard** และ **Transactional 3-Role Crash-Safe Watchdog** ที่รับประกันคืนค่าหูฟัง/ลำโพงหลักครบทั้ง 3 Role อัตโนมัติเสมอ
 
 ---
 
-## ภาพตัวอย่างหน้าจอจริง (v1.3.1)
+## ภาพตัวอย่างหน้าจอจริง (v1.3.2)
 
 <table>
   <tr>
@@ -103,6 +103,7 @@
 - **เอนจิน Steady-State Zero-Allocation + MMCSS `"Pro Audio"`**: แยกเธรดเสียง `nada-rt-pump` (`3.0 ms` High-Resolution Timer), เธรดสแกนระบบ `nada-discovery`, เธรดมิเตอร์ `nada-meter-60hz`, เธรดโหลด Asset (`nada-asset-loader`) และเธรดบันทึกคอนฟิก (`nada-config-saver`) ออกจากกันเด็ดขาด
 - **Binary Telemetry `50 Hz` ขับกราฟ VSync `60–240 Hz` & แถบวัดเสียง GPU (`scaleX`)**: ส่งข้อมูลภาพแบบ Binary ตรวจขอบเขตครบพร้อมลำดับ `wf_seq` ให้คลื่น RGB เลื่อนเนียนระดับ sub-pixel ตามอัตรารีเฟรชจริงของจอ (รองรับ `prefers-reduced-motion`)
 - **ITU-R BS.1770 K-Weighted LUFS, ประมาณการถนอมหู NIOSH & Zero-WebView Tray**: วัดความดัง Short-Term LUFS ตามมาตรฐาน BS.1770 พร้อมประมาณการปริมาณเสียงสะสม NIOSH 85 dB (อ้างอิงตามค่า 0 dBFS Reference SPL ที่ผู้ใช้ตั้ง) และปิดโปรเซส WebView2 คืน RAM หน้าจอเหลือ `0 MB` เมื่อพับลง System Tray
+- **หน้า About & ระบบแจ้งเตือนอัปเดตจาก GitHub อัตโนมัติ**: ตรวจหาเวอร์ชันใหม่จาก `yutthaphon/NadaEQ` บน GitHub Releases อัตโนมัติเมื่อเปิดโปรแกรมผ่าน WinHTTP แท้ของ Windows (ไม่เพิ่มขนาดไฟล์ และรองรับ Strict CSP) แสดงแถบแจ้งเตือนพร้อมป้ายบน Topbar/Sidebar, ดู Release Notes และคลิกดาวน์โหลดตัวติดตั้งได้ทันทีในหน้า **About & License** (รวมถึงเมนู `Check for Updates...` ใน System Tray)
 
 ---
 
@@ -164,18 +165,18 @@ NadaEQ ออกแบบให้ปลอดภัยต่อระบบเ�
 
 ## ดาวน์โหลดและติดตั้ง
 
-### แนะนำ: ตัวติดตั้งไฟล์เดียวสำหรับ Windows (`v1.3.1`)
-ดาวน์โหลดได้จาก [**GitHub Releases (v1.3.1)**](https://github.com/yutthaphon/NadaEQ/releases/latest):
+### แนะนำ: ตัวติดตั้งไฟล์เดียวสำหรับ Windows (`v1.3.2`)
+ดาวน์โหลดได้จาก [**GitHub Releases (v1.3.2)**](https://github.com/yutthaphon/NadaEQ/releases/latest):
 
 | ไฟล์ดาวน์โหลด | ขนาด | รายละเอียด |
 |---|---:|---|
-| [**`NadaEQ_1.3.1_x64-setup.exe`**](https://github.com/yutthaphon/NadaEQ/releases/download/v1.3.1/NadaEQ_1.3.1_x64-setup.exe) | `3.16 MB` | ตัวติดตั้ง NSIS พร้อมตัวถอนการติดตั้ง รวมไดรเวอร์ Microsoft WHQL VB-Audio Virtual Cable ที่ตรวจ SHA-256 แล้วติดตั้งผ่าน SetupAPI พร้อม Hook คืนค่าลำโพงอัตโนมัติขณะอัปเกรด/ถอนการติดตั้ง |
-| [`NadaEQ_1.3.1_x64-setup.exe.sha256`](https://github.com/yutthaphon/NadaEQ/releases/download/v1.3.1/NadaEQ_1.3.1_x64-setup.exe.sha256) | — | ค่าตรวจสอบความถูกต้อง SHA-256 (`c8b31ee4fdb2b6b0dd0e8ddb2f97689aa546e30bbdc5be51f6e27e04922be967`) |
+| [**`NadaEQ_1.3.2_x64-setup.exe`**](https://github.com/yutthaphon/NadaEQ/releases/download/v1.3.2/NadaEQ_1.3.2_x64-setup.exe) | `3.19 MB` | ตัวติดตั้ง NSIS พร้อมตัวถอนการติดตั้ง รวมไดรเวอร์ Microsoft WHQL VB-Audio Virtual Cable ที่ตรวจ SHA-256 แล้วติดตั้งผ่าน SetupAPI พร้อม Hook คืนค่าลำโพงอัตโนมัติขณะอัปเกรด/ถอนการติดตั้ง |
+| [`NadaEQ_1.3.2_x64-setup.exe.sha256`](https://github.com/yutthaphon/NadaEQ/releases/download/v1.3.2/NadaEQ_1.3.2_x64-setup.exe.sha256) | — | ค่าตรวจสอบความถูกต้อง SHA-256 (`8d306d13940ec22e7a5d69acf4069b1dd4fb68025d7b9ff411193aaaaf0842ca`) |
 
 #### คำสั่งติดตั้งแบบเงียบ (Silent CLI) และพารามิเตอร์เปิดโปรแกรม
 ```powershell
 # ติดตั้งหรืออัปเกรดทับแบบเงียบ (Administrator)
-.\NadaEQ_1.3.1_x64-setup.exe /S
+.\NadaEQ_1.3.2_x64-setup.exe /S
 
 # เปิดตรงเข้าสู่โหมด Zero-WebView Tray (ใช้ RAM ฝั่ง UI = 0 MB)
 "C:\Program Files\NadaEQ\nada-eq.exe" --minimized
@@ -213,7 +214,7 @@ bun install --frozen-lockfile
 bun run build
 cd ..
 
-# 4. ตรวจ Clippy (ทุก target) และรันชุดทดสอบ Rust ครบทั้ง 75 รายการ
+# 4. ตรวจ Clippy (ทุก target) และรันชุดทดสอบ Rust ครบทั้ง 77 รายการ
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 

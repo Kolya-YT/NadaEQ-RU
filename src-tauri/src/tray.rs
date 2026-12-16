@@ -108,6 +108,13 @@ pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let sep2 = PredefinedMenuItem::separator(app)?;
+    let check_updates_item = MenuItem::with_id(
+        app,
+        "check_updates",
+        "Check for Updates...",
+        true,
+        None::<&str>,
+    )?;
     let quit_item = MenuItem::with_id(
         app,
         "safe_quit",
@@ -128,6 +135,7 @@ pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
             &p_fps,
             &p_night,
             &sep2,
+            &check_updates_item,
             &quit_item,
         ],
     )?;
@@ -154,6 +162,21 @@ pub fn build_system_tray(app: &AppHandle) -> tauri::Result<()> {
             "preset_harman" => apply_quick_preset(app, "Music Harman"),
             "preset_fps" => apply_quick_preset(app, "FPS Footsteps"),
             "preset_night" => apply_quick_preset(app, "Late Night"),
+            "check_updates" => {
+                let st = app.state::<AppState>();
+                *st.pending_tab.lock() = Some("about".to_string());
+                ensure_main_window(app);
+                let _ = app.emit("nada://switch-tab", "about");
+                let app_clone = app.clone();
+                let cache_clone = std::sync::Arc::clone(&st.update_cache);
+                let _ = std::thread::Builder::new()
+                    .name("nada-tray-update-check".into())
+                    .spawn(move || {
+                        let res = crate::updater::fetch_latest_github_release();
+                        *cache_clone.lock() = Some(res.clone());
+                        let _ = app_clone.emit("nada://update-status", &res);
+                    });
+            }
             "safe_quit" => {
                 let st = app.state::<AppState>();
                 st.should_exit.store(true, Ordering::SeqCst);

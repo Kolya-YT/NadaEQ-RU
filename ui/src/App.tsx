@@ -4,6 +4,7 @@ import {
   Activity,
   AudioLines,
   Disc3,
+  Download,
   Headphones,
   Info,
   Mic,
@@ -11,6 +12,7 @@ import {
   RefreshCw,
   Settings,
   Sliders,
+  X,
   Zap,
 } from 'lucide-react';
 import { AboutPanel } from './components/AboutPanel';
@@ -23,6 +25,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { SpatialStudioPanel } from './components/SpatialStudioPanel';
 import { extractHudMetrics, TopTransportBar } from './components/TopTransportBar';
 import {
+  checkForUpdates,
   commitLearnedReference,
   getAppAboutInfo,
   getEngineSnapshot,
@@ -30,6 +33,7 @@ import {
   getFactoryPresets,
   getGlobalConfig,
   getInitialTab,
+  getUpdateStatus,
   installVirtualDriver,
   isTauriRuntime,
   minimizeToTray,
@@ -43,6 +47,7 @@ import {
   setSystemMasterMute,
   setSystemMasterVolume,
   setTestSignal,
+  setUpdatePreferences,
   setVisualizerActive,
   updateAppRule,
   updateDeviceProfile,
@@ -70,6 +75,7 @@ import type {
   HotkeyConfig,
   MicChainConfig,
   ResamplerQuality,
+  UpdateCheckResult,
 } from './types/nada';
 
 type NavTab = 'studio' | 'fx' | 'spatial' | 'apps' | 'devices' | 'mic' | 'settings' | 'about';
@@ -109,6 +115,9 @@ export const App: React.FC = () => {
   const [config, setConfig] = useState<GlobalConfig | null>(null);
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null);
   const [aboutInfo, setAboutInfo] = useState<AppAboutInfo | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateCheckResult | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [dismissedUpdateBanner, setDismissedUpdateBanner] = useState(false);
   const [presets, setPresets] = useState<EqProfile[]>([]);
   const [editTarget, setEditTarget] = useState<
     { kind: 'device'; id: string } | { kind: 'app'; exeKey: string }
@@ -208,12 +217,13 @@ export const App: React.FC = () => {
 
     const loadAll = async () => {
       try {
-        const [cfg, delta, fac, initTab, about] = await Promise.all([
+        const [cfg, delta, fac, initTab, about, cachedUpd] = await Promise.all([
           getGlobalConfig(),
           getEngineSnapshotDelta(0),
           getFactoryPresets(),
           getInitialTab().catch(() => 'studio'),
           getAppAboutInfo().catch(() => null),
+          getUpdateStatus().catch(() => null),
         ]);
         if (!alive) return;
         const snap = delta ? delta.snapshot : await getEngineSnapshot();
@@ -224,6 +234,7 @@ export const App: React.FC = () => {
         setSnapshot(snap);
         observeSnapshotWarning(snap);
         setAboutInfo(about);
+        if (cachedUpd) setUpdateStatus(cachedUpd);
         setPresets(fac);
         setVisHud((prev) => ({
           ...prev,
@@ -253,6 +264,7 @@ export const App: React.FC = () => {
     // Subscribe to backend push events (global hotkeys, tray toggles, single-instance tab focus)
     let unlistenConfig: (() => void) | null = null;
     let unlistenTab: (() => void) | null = null;
+    let unlistenUpdate: (() => void) | null = null;
 
     listen<GlobalConfig>('nada://config-updated', (event) => {
       if (!alive) return;
@@ -275,6 +287,18 @@ export const App: React.FC = () => {
       .then((fn) => {
         if (!alive) fn();
         else unlistenTab = fn;
+      })
+      .catch(() => {});
+
+    listen<UpdateCheckResult>('nada://update-status', (event) => {
+      if (!alive) return;
+      if (event.payload) {
+        setUpdateStatus(event.payload);
+      }
+    })
+      .then((fn) => {
+        if (!alive) fn();
+        else unlistenUpdate = fn;
       })
       .catch(() => {});
 
@@ -323,6 +347,7 @@ export const App: React.FC = () => {
       window.clearInterval(timer);
       unlistenConfig?.();
       unlistenTab?.();
+      unlistenUpdate?.();
     };
   }, [bootAttempt, commitConfig, observeSnapshotWarning]);
 
@@ -708,6 +733,51 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleCheckForUpdates = async () => {
+    setCheckingUpdate(true);
+    try {
+      const res = await checkForUpdates();
+      setUpdateStatus(res);
+      setDismissedUpdateBanner(false);
+      if (res.error) {
+        showWarning(`ตรวจสอบอัปเดตไม่สำเร็จ: ${res.error}`);
+      } else if (res.update_available && res.latest_version) {
+        showInfo(`พบเวอร์ชันใหม่ NadaEQ v${res.latest_version} พร้อมใช้งานแล้ว`);
+      } else {
+        showInfo(`NadaEQ v${res.current_version} เป็นเวอร์ชันล่าสุดแล้ว`);
+      }
+    } catch (e) {
+      showError(e);
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const handleToggleAutoCheckUpdates = async (enabled: boolean) => {
+    try {
+      const updated = await setUpdatePreferences(
+        enabled,
+        configRef.current?.skipped_update_version ?? null,
+      );
+      commitConfig(updated);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
+  const handleSkipUpdateVersion = async (ver: string) => {
+    setDismissedUpdateBanner(true);
+    try {
+      const updated = await setUpdatePreferences(
+        configRef.current?.auto_check_updates ?? true,
+        ver,
+      );
+      commitConfig(updated);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
   if (bootState === 'error') {
     return (
       <div
@@ -762,6 +832,13 @@ export const App: React.FC = () => {
     );
   }
 
+  const hasUpdate = Boolean(updateStatus?.update_available && updateStatus.latest_version);
+  const showUpdateBanner =
+    hasUpdate &&
+    !dismissedUpdateBanner &&
+    tab !== 'about' &&
+    updateStatus?.latest_version !== (config.skipped_update_version ?? null);
+
   return (
     <div className="app-shell">
       <TopTransportBar
@@ -771,6 +848,7 @@ export const App: React.FC = () => {
         installingDriver={installingDriver}
         telemetryStale={telemetryStale}
         appVersion={aboutInfo?.version}
+        updateVersion={hasUpdate ? updateStatus?.latest_version : null}
         onOpenAbout={() => setTab('about')}
         onToggleBypass={handleToggleBypass}
         onToggleTestSignal={handleToggleTestSignal}
@@ -845,11 +923,54 @@ export const App: React.FC = () => {
             aria-current={tab === 'about' ? 'page' : undefined}
             onClick={() => setTab('about')}
           >
-            <Info size={15} /> About & License
+            <Info size={15} /> About &amp; License
+            {hasUpdate && (
+              <span
+                className="pill-badge safe mono"
+                style={{ marginLeft: 'auto', fontSize: 9.5, padding: '1px 5px' }}
+              >
+                NEW
+              </span>
+            )}
           </button>
         </aside>
 
         <main className="main-stage">
+          {showUpdateBanner && updateStatus?.latest_version && (
+            <div className="update-callout-banner" role="status" aria-live="polite">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Download size={15} style={{ color: '#34d399', flexShrink: 0 }} />
+                <span>
+                  <strong>พบเวอร์ชันใหม่ NadaEQ v{updateStatus.latest_version} พร้อมใช้งาน</strong>{' '}
+                  (เวอร์ชันปัจจุบัน v{updateStatus.current_version} — New release available on GitHub)
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => setTab('about')}
+                >
+                  ดูรายละเอียด &amp; อัปเดต (View)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => handleSkipUpdateVersion(updateStatus.latest_version!)}
+                >
+                  ข้ามเวอร์ชันนี้ (Skip)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setDismissedUpdateBanner(true)}
+                  aria-label="Dismiss update notification"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+          )}
           {errorToast && (
             <div
               role="alert"
@@ -1067,11 +1188,22 @@ export const App: React.FC = () => {
               factoryPresets={presets}
               onSaveSettings={handleSaveSettings}
               onSaveProAudio={handleSaveProAudio}
+              onToggleAutoCheckUpdates={handleToggleAutoCheckUpdates}
               onResetDose={handleResetDose}
             />
           )}
 
-          {tab === 'about' && <AboutPanel about={aboutInfo} onOpenUrl={handleOpenUrl} />}
+          {tab === 'about' && (
+            <AboutPanel
+              about={aboutInfo}
+              updateStatus={updateStatus}
+              isCheckingUpdate={checkingUpdate}
+              autoCheckUpdates={config.auto_check_updates ?? true}
+              onCheckForUpdates={handleCheckForUpdates}
+              onToggleAutoCheck={handleToggleAutoCheckUpdates}
+              onOpenUrl={handleOpenUrl}
+            />
+          )}
         </main>
       </div>
 

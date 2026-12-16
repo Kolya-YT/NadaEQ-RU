@@ -1,19 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
+  AlertCircle,
   Check,
+  CheckCircle2,
   Code2,
   Copy,
+  Download,
   ExternalLink,
   Globe,
+  RefreshCw,
   Scale,
+  Sparkles,
   Tag,
   User,
 } from 'lucide-react';
-import type { AppAboutInfo } from '../types/nada';
+import type { AppAboutInfo, UpdateCheckResult } from '../types/nada';
 
 interface Props {
   about: AppAboutInfo | null;
+  updateStatus?: UpdateCheckResult | null;
+  isCheckingUpdate?: boolean;
+  autoCheckUpdates?: boolean;
+  onCheckForUpdates?: () => void;
+  onToggleAutoCheck?: (enabled: boolean) => void;
   onOpenUrl: (url: string) => void;
 }
 
@@ -41,7 +51,7 @@ SOFTWARE.`;
 
 const FALLBACK_ABOUT: AppAboutInfo = {
   product_name: 'NadaEQ Studio',
-  version: '1.3.0',
+  version: '1.3.2',
   author: 'Yutthaphon Inchaiya',
   copyright: 'Copyright (c) 2026 Yutthaphon Inchaiya',
   license: 'MIT License',
@@ -88,10 +98,32 @@ const OPEN_SOURCE_CREDITS: { name: string; license: string; role: string }[] = [
   },
 ];
 
-export const AboutPanel: React.FC<Props> = ({ about, onOpenUrl }) => {
+export const AboutPanel: React.FC<Props> = ({
+  about,
+  updateStatus = null,
+  isCheckingUpdate = false,
+  autoCheckUpdates = true,
+  onCheckForUpdates,
+  onToggleAutoCheck,
+  onOpenUrl,
+}) => {
   const info = about ?? FALLBACK_ABOUT;
   const [copiedKey, setCopiedKey] = useState<'version' | 'license' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+
+  const formatSizeMb = (bytes: number | null | undefined) => {
+    if (!bytes || bytes <= 0) return '';
+    return ` (${(bytes / (1024 * 1024)).toFixed(2)} MB)`;
+  };
+
+  const formatCheckedAt = (unixSecs: number | undefined) => {
+    if (!unixSecs) return null;
+    try {
+      return new Date(unixSecs * 1000).toLocaleString();
+    } catch {
+      return null;
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -163,6 +195,126 @@ export const AboutPanel: React.FC<Props> = ({ about, onOpenUrl }) => {
             </button>
           </div>
         </div>
+      </section>
+
+      {/* Software Update Checker Panel */}
+      <section className="rack-panel">
+        <div className="panel-header" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <div className="panel-title-group">
+            <Sparkles size={15} style={{ color: 'var(--sig-safe)' }} />
+            <h3 className="panel-title">การอัปเดตซอฟต์แวร์ (GitHub Repository Updates)</h3>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 11.5,
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={autoCheckUpdates}
+                onChange={(e) => onToggleAutoCheck?.(e.target.checked)}
+              />
+              <span>ตรวจสอบอัปเดตอัตโนมัติเมื่อเปิดโปรแกรม (Auto-check)</span>
+            </label>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={isCheckingUpdate}
+              onClick={() => onCheckForUpdates?.()}
+            >
+              <RefreshCw size={12} className={isCheckingUpdate ? 'spin-icon' : undefined} />
+              {isCheckingUpdate ? 'กำลังตรวจสอบ...' : 'ตรวจสอบอัปเดต (Check Now)'}
+            </button>
+          </div>
+        </div>
+
+        <div className="about-spec-list">
+          <div className="about-spec-row">
+            <span className="about-spec-label">สถานะเวอร์ชัน (Status)</span>
+            <span className="about-spec-value">
+              {isCheckingUpdate ? (
+                <span className="pill-badge accent mono">Checking GitHub Releases...</span>
+              ) : updateStatus?.error ? (
+                <span className="pill-badge warn" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <AlertCircle size={11} /> {updateStatus.error}
+                </span>
+              ) : updateStatus?.update_available && updateStatus.latest_version ? (
+                <span className="pill-badge safe mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Download size={11} /> พบเวอร์ชันใหม่ v{updateStatus.latest_version} (Update Available)
+                </span>
+              ) : updateStatus ? (
+                <span className="pill-badge safe" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <CheckCircle2 size={11} /> เป็นเวอร์ชันล่าสุดแล้ว (Up to date · v{info.version})
+                </span>
+              ) : (
+                <span className="pill-badge mono">v{info.version} — กดปุ่มเพื่อตรวจสอบจาก GitHub</span>
+              )}
+            </span>
+          </div>
+
+          {updateStatus && (
+            <div className="about-spec-row">
+              <span className="about-spec-label">เวอร์ชันปัจจุบัน / ล่าสุด (Installed / Latest)</span>
+              <span className="about-spec-value mono">
+                <span>v{updateStatus.current_version}</span>
+                <span style={{ color: 'var(--text-muted)' }}>→</span>
+                <span>{updateStatus.latest_version ? `v${updateStatus.latest_version}` : '—'}</span>
+                {formatCheckedAt(updateStatus.checked_at_unix) && (
+                  <span style={{ fontSize: 10.5, fontWeight: 400, color: 'var(--text-muted)' }}>
+                    (Checked: {formatCheckedAt(updateStatus.checked_at_unix)})
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {updateStatus?.update_available && (
+          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+                  {updateStatus.release_name ?? `NadaEQ v${updateStatus.latest_version}`}
+                </div>
+                {updateStatus.published_at && (
+                  <div className="panel-subtitle mono">Published: {updateStatus.published_at.slice(0, 10)}</div>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {updateStatus.download_url && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    onClick={() => onOpenUrl(updateStatus.download_url!)}
+                  >
+                    <Download size={12} /> ดาวน์โหลดตัวติดตั้ง Setup{formatSizeMb(updateStatus.asset_size_bytes)}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onOpenUrl(updateStatus.release_url)}
+                >
+                  <ExternalLink size={12} /> เปิดหน้า GitHub Release
+                </button>
+              </div>
+            </div>
+            {updateStatus.release_notes && (
+              <pre
+                className="about-license-box mono"
+                style={{ maxHeight: 190, overflowY: 'auto' }}
+              >
+                {updateStatus.release_notes.trim()}
+              </pre>
+            )}
+          </div>
+        )}
       </section>
 
       {/* 2-Column Specification & Open-Source Credits */}
