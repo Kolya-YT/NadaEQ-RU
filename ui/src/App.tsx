@@ -440,6 +440,7 @@ const MainApp: React.FC = () => {
 
     let alive = true;
     let rafId = 0;
+    let idleTimer = 0;
     let inFlight = false;
     let lastPollMs = 0;
     let lastDrawMs = 0;
@@ -453,8 +454,8 @@ const MainApp: React.FC = () => {
         const nowMs = performance.now();
         const isSilentIdle = nowMs - lastSignalMs > 1500;
         const pollInterval = isSilentIdle ? 100 : 20; // 50 Hz active, 10 Hz silent
-        // Uncapped native VSync (60–240 Hz) when active, throttled to 10 FPS when silent or reduced-motion
-        const drawInterval = reducedMotion || isSilentIdle ? 100 : 0;
+        // Cap active drawing at 60 FPS; sleep between 10 Hz updates while idle.
+        const drawInterval = reducedMotion || isSilentIdle ? 100 : 1000 / 60;
 
         if (isTauriRuntime() && !inFlight && nowMs - lastPollMs >= pollInterval) {
           inFlight = true;
@@ -508,10 +509,17 @@ const MainApp: React.FC = () => {
               inFlight = false;
             });
         }
-        if (drawInterval === 0 || nowMs - lastDrawMs >= drawInterval) {
+        if (nowMs - lastDrawMs >= drawInterval) {
           lastDrawMs = nowMs;
           renderer.render(latestFrameRef.current);
         }
+        if (drawInterval >= 100) {
+          idleTimer = window.setTimeout(tick, 100);
+          return;
+        }
+      } else {
+        idleTimer = window.setTimeout(tick, 250);
+        return;
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -520,6 +528,7 @@ const MainApp: React.FC = () => {
     return () => {
       alive = false;
       cancelAnimationFrame(rafId);
+      window.clearTimeout(idleTimer);
       ro.disconnect();
       dprMql?.removeEventListener('change', onDprChange);
       motionMql.removeEventListener('change', onMotionChange);
