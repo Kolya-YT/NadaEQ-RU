@@ -57,14 +57,24 @@ pub fn ensure_main_window(app: &AppHandle) {
     state.engine.set_visualizer_active(true);
 
     if let Some(win) = app.get_webview_window("main") {
-        let _ = win.show();
-        let _ = win.unminimize();
-        let _ = win.set_focus();
-        return;
+        // A retained Tauri handle can outlive a destroyed/crashed WebView. Do not
+        // silently return after ignoring show/focus errors: the second launch
+        // would then signal the existing process but leave the app invisible.
+        let restored = win.unminimize().is_ok()
+            && win.show().is_ok()
+            && win.set_focus().is_ok();
+        if restored {
+            return;
+        }
+
+        log::warn!("Existing main WebView could not be restored; rebuilding it");
+        let _ = win.destroy();
     }
 
     if build_main_window(app, true).is_some() {
         crate::schedule_working_set_trim(2500);
+    } else {
+        log::error!("Failed to create main WebView after a reopen request");
     }
 }
 
